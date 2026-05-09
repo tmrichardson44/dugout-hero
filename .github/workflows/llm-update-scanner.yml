@@ -1,0 +1,84 @@
+name: LLM Update Scanner
+
+on:
+  schedule:
+    - cron: '0 9 * * *'   # Daily at 9:00 AM UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force report even if no new updates'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  scan:
+    name: Scan LLM Provider Updates
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run LLM Update Scanner
+        id: scan
+        run: node scripts/llm-scanner/index.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_SCAN: ${{ github.event.inputs.force || 'false' }}
+
+      - name: Commit updated state and public output
+        if: steps.scan.outputs.state_changed == 'true'
+        run: |
+          git config user.name "llm-scanner[bot]"
+          git config user.email "llm-scanner[bot]@users.noreply.github.com"
+          git add data/llm-updates-state.json public/llm-updates.json
+          git diff --staged --quiet || git commit -m "chore(scanner): update LLM scan state [skip ci]"
+          git push origin HEAD
+
+      - name: Ensure llm-update label exists
+        if: steps.scan.outputs.has_critical == 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            try {
+              await github.rest.issues.getLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: 'llm-update',
+              });
+            } catch {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: 'llm-update',
+                color: '7057ff',
+                description: 'LLM provider update alert',
+              });
+            }
+
+      - name: Create GitHub issue for critical updates
+        if: steps.scan.outputs.has_critical == 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('data/llm-scan-report.json', 'utf8'));
+            const { data: issue } = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: report.issueTitle,
+              body: report.issueBody,
+              labels: ['llm-update'],
+            });
+            console.log(`Created issue #${issue.number}: ${issue.html_url}`);
