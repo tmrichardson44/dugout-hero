@@ -12,6 +12,7 @@ import ProTeamDashboard from './pages/ProTeamDashboard';
 import ProProfile from './pages/ProProfile';
 import ProLeagueDashboard from './pages/ProLeagueDashboard';
 import ProDivisionDashboard from './pages/ProDivisionDashboard';
+import GameDayDJ from './pages/GameDayDJ';
 
 export default function App() {
   return (
@@ -33,6 +34,9 @@ export default function App() {
             </div>
           } />
           
+          {/* Game Day DJ: Spotify walk-up / stoppage music console */}
+          <Route path="/music" element={<GameDayDJ />} />
+
           {/* SaaS App Auth Route */}
           <Route path="/pro" element={<ProLogin />} />
           

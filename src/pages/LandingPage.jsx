@@ -44,6 +44,9 @@ export default function LandingPage() {
           <Link to="/app" className="w-full sm:w-auto bg-white border border-slate-200  text-emerald-600 border-2 border-emerald-100 font-bold py-3 px-6 rounded-md shadow-sm tracking-wide font-medium hover:border-green-300 transition-colors">
             Try the Classic App
           </Link>
+          <Link to="/music" className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-6 rounded-md shadow-sm tracking-wide transition-colors">
+            Game Day DJ
+          </Link>
         </div>
       </div>
     </div>
